@@ -1,0 +1,9 @@
+import { configureStore } from '@reduxjs/toolkit'
+import { counterSlice } from './counter'
+
+export const store = configureStore({
+  reducer: {
+   todo: counterSlice.reducer
+  }
+})
+

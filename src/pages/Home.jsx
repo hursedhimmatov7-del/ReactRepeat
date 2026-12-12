@@ -1,131 +1,228 @@
 import { useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { dataJotai, useTodo, deleteJotai, deleteUser, addUserRedux, addUserJotai } from '@/reducers/counter'
+import { dataJotai, useTodo, deleteJotai, deleteUser, addUserRedux, addUserJotai, editUserRedux, editUserJotai } from '@/reducers/counter'
 import { useAtom } from 'jotai'
 
-const inputClass = 'h-8 w-full min-w-0 rounded-lg border border-neutral-200 bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-neutral-400 focus-visible:ring-3 focus-visible:ring-neutral-400/50 md:text-sm'
-const headingClass = 'h-10 px-2 text-left align-middle font-medium whitespace-nowrap'
-const cellClass = 'p-2 align-middle whitespace-nowrap'
+function mergeUsers(data, data1, data2) {
+  const dataS = []
+
+  for (const user of data) {
+    for (const job of data1) {
+      for (const age of data2) {
+        if (user.id === job.id && job.id == age.id) {
+          dataS.push({ ...user, ...job, ...age })
+        }
+      }
+    }
+  }
+  console.log(dataS)
+
+  return dataS
+}
 
 const Home = () => {
   const { data } = useSelector((store) => store.todo)
   const [data1] = useAtom(dataJotai)
   const [, deleteUserJotai] = useAtom(deleteJotai)
   const [, addUserJotaai] = useAtom(addUserJotai)
+  const [, editUserJotaai] = useAtom(editUserJotai)
   const dispatch = useDispatch()
-  const { data2, deleteUserZustand, addUserZustand } = useTodo()
-  const [search, setSearch] = useState('')
+  const { data2, deleteUserZustand, addUserZustand, editUserZustand } = useTodo()
+  const [search, setSearch] = useState("")
+  const [sortByStatus, setSortByStatus] = useState("")
+  const [editId, setEditId] = useState(null)
+  const [info, setInfo] = useState(null)
   const modal = useRef(null)
-  const datagl = []
+  const infoModal = useRef(null)
+  const formRef = useRef(null)
+  const nameRef = useRef(null)
+  const jobRef = useRef(null)
+  const ageRef = useRef(null)
+  const arrays = [data, data1, data2]
 
-  for (let i = 0; i < data.length; i++) {
-    for (let j = 0; j < data1.length; j++) {
-      for (let t = 0; t < data2.length; t++) {
-        if (data[i].id === data1[j].id && data1[j].id == data2[t].id) {
-          datagl.push({
-            ...data[i],
-            ...data1[j],
-            ...data2[t],
-          })
-        }
-      }
+  
+  const dataS = mergeUsers(...arrays)
+
+
+  const filtereddata = dataS.filter((el) =>
+    el.name.toLowerCase().includes(search.toLowerCase()) &&
+    (!sortByStatus || sortByStatus === (el.status ? "online" : "offline"))
+  )
+
+
+  function handleSubmit(e) {
+    e.preventDefault()
+    let idx = Date.now()
+    let newUser1 = {
+      id: idx,
+      name: e.target.name.value,
+      status: false,
     }
-  }
-
-  function handleSubmit(event) {
-    event.preventDefault()
-    const form = event.currentTarget
-    const fields = new FormData(form)
-    const id = Date.now()
-
-    addUserZustand({ id, age: fields.get('age') })
-    dispatch(addUserRedux({ id, name: fields.get('name') }))
-    addUserJotaai({ id, job: fields.get('job') })
-    form.reset()
+    let newUser2 = {
+      id: idx,
+      job: e.target.job.value
+    }
+    let newUser3 = {
+      id: idx,
+      age: e.target.age.value
+    }
+    addUserZustand(newUser3)
+    dispatch(addUserRedux(newUser1))
+    addUserJotaai(newUser2)
+    e.target.reset()
     modal.current.close()
   }
 
+  function openAdd() {
+    setEditId(null)
+    formRef.current.reset()
+    modal.current.showModal()
+  }
+
+  function openEdit(el) {
+    setEditId(el.id)
+    nameRef.current.value = el.name
+    jobRef.current.value = el.job
+    ageRef.current.value = el.age
+    modal.current.showModal()
+  }
+
+  function handleEdit(e) {
+    e.preventDefault()
+    dispatch(editUserRedux({ id: editId, name: e.target.name.value }))
+    editUserJotaai({ id: editId, job: e.target.job.value })
+    editUserZustand({ id: editId, age: e.target.age.value })
+    modal.current.close()
+  }
+
+  function openInfo(el) {
+    setInfo(el)
+    infoModal.current.showModal()
+  }
+
   return (
-    <div className='p-4'>
-      <input
-        aria-label='Search by name'
-        className={inputClass + ' block max-w-[300px]'}
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
-      <button
-        type='button'
-        aria-haspopup='dialog'
-        className='mt-2 bg-green-500 p-2 text-white'
-        onClick={() => {
-          modal.current.querySelector('form').reset()
-          modal.current.showModal()
-        }}
-      >
-        Open
-      </button>
+    <main className="bg-white p-8 font-[family-name:system-ui] text-black md:p-12">
+      <div className="mb-5 flex flex-wrap gap-2">
+        <input
+          type="search"
+          aria-label="Search by name"
+          className="w-full max-w-[300px] rounded-[8px] border border-zinc-300 px-3 py-2 outline-none focus:border-black"
+          value={search}
+          placeholder='Search'
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select
+          aria-label="Sort by status"
+          className="rounded-[8px] border border-zinc-300 bg-white px-3 py-2 outline-none focus:border-black"
+          value={sortByStatus}
+          onChange={(e) => setSortByStatus(e.target.value)}
+        >
+          <option value="">Sort by status</option>
+          <option value="online">Online </option>
+          <option value="offline">Offline </option>
+        </select>
+      </div>
 
-      <dialog
-        ref={modal}
-        aria-labelledby='add-user-title'
-        className='m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-xl bg-white p-0 text-sm text-neutral-950 ring-1 ring-black/10 backdrop:bg-black/40'
-        onClick={(event) => {
-          if (event.target === event.currentTarget) modal.current.close()
-        }}
-      >
-        <div className='relative flex flex-col gap-2 p-4'>
-          <h2 id='add-user-title' className='pr-7 text-base leading-none font-medium'>
-            Are you absolutely sure?
-          </h2>
-          <form onSubmit={handleSubmit} className='flex flex-col gap-2 text-neutral-500'>
-            <input name='name' aria-label='Name' placeholder='Name' className={inputClass} />
-            <input name='job' aria-label='Job' placeholder='Job' className={inputClass} />
-            <input name='age' aria-label='Age' placeholder='Age' className={inputClass} />
-            <button type='submit'>submit</button>
-          </form>
-          <button
-            type='button'
-            aria-label='Close'
-            className='absolute top-2 right-2 grid size-7 place-items-center rounded-lg text-lg leading-none hover:bg-neutral-100'
-            onClick={() => modal.current.close()}
-          >
-            ×
-          </button>
-        </div>
-      </dialog>
+      <div className="mb-10 flex items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">Users</h1>
+        <button
+          type="button"
+          className="rounded-[8px] bg-black px-5 py-3 text-white"
+          onClick={openAdd}
+        >
+          + Add User
+        </button>
+      </div>
 
-      <div className='relative w-full overflow-x-auto'>
-        <table className='w-full caption-bottom text-sm'>
-          <caption className='mt-4 text-sm text-neutral-500'>A list of your recent invoices.</caption>
-          <thead>
-            <tr className='border-b border-neutral-200 transition-colors hover:bg-neutral-100/50'>
-              <th scope='col' className={headingClass}>Name</th>
-              <th scope='col' className={headingClass}>Job</th>
-              <th scope='col' className={headingClass}>Age</th>
-              <th scope='col' className={headingClass}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {datagl.filter((el) => el.name.toLowerCase().includes(search.toLowerCase())).map((el) => (
-              <tr key={el.id} className='border-b border-neutral-200 transition-colors last:border-0 hover:bg-neutral-100/50'>
-                <td className={cellClass}>{el.name}</td>
-                <td className={cellClass}>{el.job}</td>
-                <td className={cellClass}>{el.age}</td>
-                <td className={cellClass}>
-                  <button type='button' onClick={() => {
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        {filtereddata.map((el) => {
+          return (
+            <article key={el.id} className="rounded-[12px] border border-zinc-200 p-6">
+              <h2 className="text-xl font-semibold">{el.name}</h2>
+              <p className="mt-2 text-zinc-500">{el.age} years</p>
+              <p className="mt-4 text-sm text-zinc-600">{el.job}</p>
+              <label className="mt-4 flex w-fit items-center gap-2 text-sm text-zinc-600">
+                <input
+                  type="checkbox"
+                  aria-label={el.name + ' online'}
+                  className="h-4 w-4 cursor-pointer accent-black"
+                  checked={Boolean(el.status)}
+                  onChange={(e) => dispatch(editUserRedux({ id: el.id, status: e.target.checked }))}
+                />
+                {el.status ? 'Online' : 'Offline'}
+              </label>
+              <div className="mt-6 flex flex-wrap gap-2">
+                <button type="button" className="rounded-[8px] border border-zinc-300 px-3 py-2 text-sm" onClick={() => openInfo(el)}>
+                  Info
+                </button>
+                <button type="button" className="rounded-[8px] border border-zinc-300 px-3 py-2 text-sm" onClick={() => openEdit(el)}>
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  className="rounded-[8px] bg-black px-3 py-2 text-sm text-white"
+                  onClick={() => {
                     deleteUserJotai(el.id)
                     dispatch(deleteUser(el.id))
                     deleteUserZustand(el.id)
-                  }}>
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            </article>
+          )
+        })}
       </div>
-    </div>
+
+      <dialog
+        ref={modal}
+        aria-labelledby="user-form-title"
+        className="m-auto w-80 max-w-[320px] rounded-[12px] bg-white p-0 text-black shadow-xl backdrop:bg-black/40"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) modal.current.close()
+        }}
+      >
+        <div className="p-7">
+          <h2 id="user-form-title" className="mb-6 text-xl font-bold">{editId === null ? 'Add User' : 'Edit User'}</h2>
+          <form ref={formRef} onSubmit={editId === null ? handleSubmit : handleEdit}>
+            <input ref={nameRef} name="name" aria-label="Name" placeholder="Name" className="mb-3 w-full rounded-[8px] border border-zinc-300 p-3 outline-none focus:border-black" />
+            <input ref={jobRef} name="job" aria-label="Job" placeholder="Job" className="mb-3 w-full rounded-[8px] border border-zinc-300 p-3 outline-none focus:border-black" />
+            <input ref={ageRef} name="age" aria-label="Age" placeholder="Age" className="mb-5 w-full rounded-[8px] border border-zinc-300 p-3 outline-none focus:border-black" />
+            <div className="flex gap-2">
+              <button type="submit" className="rounded-[8px] bg-black px-4 py-2 text-white">{editId === null ? 'Add' : 'Save'}</button>
+              <button type="button" className="rounded-[8px] border border-zinc-300 px-4 py-2" onClick={() => modal.current.close()}>
+                Close
+              </button>
+            </div>
+          </form>
+        </div>
+      </dialog>
+
+      <dialog
+        ref={infoModal}
+        aria-labelledby="user-info-title"
+        className="m-auto w-80 max-w-[320px] rounded-[12px] bg-white p-0 text-black shadow-xl backdrop:bg-black/40"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) infoModal.current.close()
+        }}
+      >
+        <div className="p-7">
+          <h2 id="user-info-title" className="mb-6 text-xl font-bold">User Info</h2>
+          {info && (
+            <>
+              <p className="text-lg">{info.name}</p>
+              <p>Age: {info.age}</p>
+              <p>Job: {info.job}</p>
+              <p>Status: {info.status ? 'Online' : 'Offline'}</p>
+            </>
+          )}
+          <button type="button" className="mt-6 rounded-[8px] bg-black px-4 py-2 text-white" onClick={() => infoModal.current.close()}>
+            Close
+          </button>
+        </div>
+      </dialog>
+    </main>
   )
 }
 

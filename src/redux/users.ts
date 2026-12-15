@@ -1,5 +1,5 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
-import type { Idata, Idatas } from '../api'
+import type { Idata, Idatas, Iuser } from '../api'
 
 type EditStatus = {
   id: number
@@ -18,6 +18,10 @@ export const usersApi = createApi({
   endpoints: (builder) => ({
     getUsers: builder.query<Idatas, void>({
       query: () => '',
+      providesTags: ['Users']
+    }),
+     getName: builder.query<Idatas, string>({
+      query: (name) => `?search=${name}`,
       providesTags: ['Users']
     }),
 
@@ -63,5 +67,6 @@ export const {
   useAddUserMutation,
   useDltUserMutation,
   useUpdateUserMutation,
-  useEditStatusMutation
+  useEditStatusMutation,
+  useGetNameQuery
 } = usersApi

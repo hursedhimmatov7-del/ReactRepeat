@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
 
 import {
   useAddUserMutation,
@@ -33,7 +35,7 @@ const initialForm: FormValues = {
 
 const App = () => {
 
-  const { data } = useGetUsersQuery()
+  const { data , isLoading } = useGetUsersQuery()
 
   const [deletedata] = useDltUserMutation()
   const [addData] = useAddUserMutation()
@@ -93,12 +95,12 @@ const App = () => {
     addModal.current?.close()
   }
 
+
   return (
     <div>
       <div className='w-325 m-auto my-10 flex flex-col items-start gap-7'>
 
         <h1>Users</h1>
-
         <button
           onClick={openAdd}
           className='self-end border p-3 rounded-md w-30 uppercase transform hover:-translate-y-0.5 duration-300'

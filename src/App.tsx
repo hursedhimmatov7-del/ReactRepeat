@@ -10,6 +10,7 @@ import {
   useGetUsersQuery,
   useUpdateUserMutation
 } from './redux/users'
+import { Todo } from './Todo';
 
 export type NewUser = {
   name: string
@@ -141,6 +142,8 @@ const App = () => {
 
         </div>
       </div>
+
+      <Todo/>
 
       <dialog className='m-auto p-6 rounded-lg' ref={addModal}>
 

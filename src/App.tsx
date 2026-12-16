@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import Skeleton from '@mui/material/Skeleton';
-import Stack from '@mui/material/Stack';
-
+import type { Idata, Idatas } from './api'
 import {
   useAddUserMutation,
   useDltUserMutation,
@@ -10,188 +8,102 @@ import {
   useGetUsersQuery,
   useUpdateUserMutation
 } from './redux/users'
-import { Todo } from './Todo';
-
-export type NewUser = {
-  name: string
-  age: number
-  status: boolean
-}
-
-export type User = NewUser & {
-  id: number
-}
-
-type FormValues = {
-  name: string
-  age: string
-  status: string
-}
-
-const initialForm: FormValues = {
-  name: '',
-  age: '',
-  status: 'true'
-}
+import { Todo } from './Todo'
 
 const App = () => {
-
-  const { data , isLoading } = useGetUsersQuery()
-
+  const { data, isLoading } = useGetUsersQuery()
   const [deletedata] = useDltUserMutation()
   const [addData] = useAddUserMutation()
   const [updateUser] = useUpdateUserMutation()
-  const[editChek] = useEditStatusMutation()
+  const [editChek] = useEditStatusMutation()
   const addModal = useRef<HTMLDialogElement>(null)
 
-  const [editingId, setEditingId] = useState<number | null>(null)
-
-  const [form, setForm] = useState<FormValues>(initialForm)
+  const [editingUser, setEditingUser] = useState<Idatas | null>(null)
 
   const openAdd = () => {
-    setEditingId(null)
-    setForm({ ...initialForm })
+    setEditingUser(null)
     addModal.current?.showModal()
   }
 
-  const editFunc = (user: User) => {
-    setEditingId(user.id)
-
-    setForm({
-      name: user.name,
-      age: String(user.age),
-      status: String(user.status)
-    })
-
+  const editFunc = (user: Idatas) => {
+    setEditingUser(user)
     addModal.current?.showModal()
   }
 
   const addFunc = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    const formData = new FormData(e.currentTarget)
 
-    const newObj: NewUser = {
-      name: form.name,
-      age: Number(form.age),
-      status: form.status === 'true'
+    const newObj: Idata = {
+      name: String(formData.get('name')),
+      age: Number(formData.get('age')),
+      status: formData.get('status') === 'true'
     }
 
-    if (editingId !== null) {
-      updateUser({
-        id: editingId,
-        body: newObj
-      })
+    if (editingUser) {
+      updateUser({ id: editingUser.id, body: newObj })
     } else {
       addData(newObj)
     }
 
-    setForm({ ...initialForm })
-    setEditingId(null)
-
     addModal.current?.close()
   }
-
-  const cancelFunc = () => {
-    setEditingId(null)
-    setForm({ ...initialForm })
-    addModal.current?.close()
-  }
-
 
   return (
-    <div>
-      <div className='w-325 m-auto my-10 flex flex-col items-start gap-7'>
-
-        <h1>Users</h1>
-        <button
-          onClick={openAdd}
-          className='self-end border p-3 rounded-md w-30 uppercase transform hover:-translate-y-0.5 duration-300'
-        >
-          Add
-        </button>
-
-        <div className='flex flex-wrap gap-8 w-full'>
-
-          {data?.data?.map((elem) => (
-            <div className='border p-4 w-[31%] rounded-xl' key={elem.id}>
-
-              <h1>{elem.name}</h1>
-              <h1>{elem.age}</h1>
-
-              <h1>{elem.status ? 'online' : 'offline'}</h1>
-
-              <input
-  type="checkbox"
-  checked={elem.status}
-  onChange={(e) => editChek({
-    id: elem.id,
-    status: e.target.checked
-  })}
-/>
-
-              <button onClick={() => deletedata(elem.id)}>
-                Delete
-              </button>
-               
-
-              <button onClick={() => editFunc(elem)}>
-                Edit
-              </button>
-
-            </div>
-          ))}
-
+    <main className='mx-auto max-w-6xl px-5 py-10 sm:px-8'>
+      <section className='space-y-4' aria-labelledby='users-title'>
+        <div className='section-header'>
+          <h1 id='users-title' className='section-title'>Users</h1>
+          <button className='primary' onClick={openAdd}>Add user</button>
         </div>
-      </div>
 
-      <Todo/>
+        {isLoading && <p role='status'>Loading users…</p>}
+        <div className='cards'>
+          {data?.data?.map((elem) => (
+            <article className='card' key={elem.id}>
+              <h2>{elem.name}</h2>
+              <p>{elem.age} years old · ID {elem.id}</p>
+              <label className='checkbox'>
+                <input
+                  type='checkbox'
+                  checked={elem.status}
+                  onChange={(e) => editChek({ id: elem.id, status: e.target.checked })}
+                />
+                {elem.status ? 'Online' : 'Offline'}
+              </label>
+              <div className='actions'>
+                <button onClick={() => deletedata(elem.id)}>Delete</button>
+                <button onClick={() => editFunc(elem)}>Edit</button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
 
-      <dialog className='m-auto p-6 rounded-lg' ref={addModal}>
+      <Todo />
 
-        <form onSubmit={addFunc} className='flex flex-col gap-3'>
-
-          <input
-            name='name'
-            type='text'
-            placeholder='name...'
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            required
-          />
-
-          <input
-            name='age'
-            type='number'
-            placeholder='age...'
-            value={form.age}
-            onChange={(e) => setForm({ ...form, age: e.target.value })}
-            required
-          />
-
-          <select
-            name='status'
-            value={form.status}
-            onChange={(e) => setForm({ ...form, status: e.target.value })}
-          >
-            <option value='true'>Online</option>
-            <option value='false'>Offline</option>
-          </select>
-
-          <div className='flex gap-2'>
-
-            <button type='submit'>
-              {editingId !== null ? 'SAVE CHANGES' : 'ADD'}
-            </button>
-
-            <button type='button' onClick={cancelFunc}>
-              CANCEL
-            </button>
-
+      <dialog
+        ref={addModal}
+        aria-labelledby='user-form-title'
+        onClose={(e) => e.currentTarget.querySelector('form')?.reset()}
+      >
+        <h2 id='user-form-title'>{editingUser ? 'Edit user' : 'Add user'}</h2>
+        <form key={editingUser?.id ?? 'add'} onSubmit={addFunc}>
+          <label>Name <input name='name' defaultValue={editingUser?.name} autoFocus required /></label>
+          <label>Age <input name='age' type='number' defaultValue={editingUser?.age} required /></label>
+          <label>Status
+            <select name='status' defaultValue={String(editingUser?.status ?? true)}>
+              <option value='true'>Online</option>
+              <option value='false'>Offline</option>
+            </select>
+          </label>
+          <div className='actions'>
+            <button className='primary'>{editingUser ? 'Save changes' : 'Add'}</button>
+            <button type='button' onClick={() => addModal.current?.close()}>Cancel</button>
           </div>
-
         </form>
-
       </dialog>
-    </div>
+    </main>
   )
 }
 
